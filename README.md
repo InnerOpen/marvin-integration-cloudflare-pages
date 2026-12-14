@@ -58,7 +58,7 @@ connection that installed the webhook. A build Marvin didn't start (a git push) 
 | `EVENT_DEPLOYMENT_FAILED` (a stage `failure` / `canceled`) | Failed |
 
 A workspace that applied an earlier version clicks **Update** on each of the three workflow cards once to get the new step.
-Needs Marvin with Automation results and integration SDK 0.13+.
+Needs Marvin with Automation results and integration SDK 0.23+.
 
 ## Setting it up
 

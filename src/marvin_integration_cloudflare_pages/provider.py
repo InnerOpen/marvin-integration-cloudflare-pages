@@ -11,7 +11,6 @@ notifications), Cloudflare Pages Edit only for the `deploy` action.
 
 from __future__ import annotations
 
-import uuid
 from typing import ClassVar
 from urllib.parse import quote
 
@@ -31,6 +30,7 @@ from marvin_integration_sdk import (
     Response,
     register_provider,
 )
+from marvin_integration_sdk.http import FormPart, encode_multipart
 
 from .content import CONTENT
 
@@ -380,9 +380,8 @@ class CloudflarePagesProvider(IntegrationProvider):
         if not branch:
             branch = (self._ok(self._get(ctx, path), "project lookup") or {}).get("production_branch") or "main"
         # Create deployment takes multipart form data; for a Git-connected project a branch is enough.
-        boundary = uuid.uuid4().hex
-        form = f'--{boundary}\r\nContent-Disposition: form-data; name="branch"\r\n\r\n{branch}\r\n--{boundary}--\r\n'.encode()
-        resp = ctx.http.post(f"{API}{path}/deployments", data=form, headers=self._headers(ctx, f"multipart/form-data; boundary={boundary}"))
+        form, content_type = encode_multipart([FormPart("branch", branch)])
+        resp = ctx.http.post(f"{API}{path}/deployments", data=form, headers=self._headers(ctx, content_type))
         d = self._ok(resp, "create deployment") or {}
         deployment_id = d.get("id")
         _, project = self._cfg(ctx)

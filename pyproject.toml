@@ -7,7 +7,7 @@ requires-python = ">=3.11"
 # 0.3: HttpHelper.put/delete (updating a notification policy). mode="token" signature presets need Marvin rc.143+.
 # 0.13: HandsOff (the deploy action's hand-off, shown under Results).
 # 0.15: `playbook_blueprint` — the integration ships a Playbook.
-dependencies = ["marvin-integration-sdk>=0.15,<1"]
+dependencies = ["marvin-integration-sdk>=0.23,<1"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.11"]
