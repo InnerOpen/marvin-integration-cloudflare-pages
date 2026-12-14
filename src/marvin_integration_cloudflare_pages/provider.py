@@ -21,8 +21,11 @@ from marvin_integration_sdk import (
     RESULT_IN_FLIGHT,
     RESULT_SUCCEEDED,
     CredentialField,
+    ErrorPolicy,
+    Handle,
     HandsOff,
     IntegrationContext,
+    IntegrationError,
     IntegrationProvider,
     ProviderAction,
     Response,
@@ -60,6 +63,8 @@ REASON_LIMIT = 500
 FAILURE_MARKERS = ("error", "failed", "cannot", "not found", "exited with", "exception", "✘")
 
 _ID = {"type": "string"}
+# IntegrationError.code by HTTP status, the names the other integrations use; anything else is "unknown".
+STATUS_CODES = {401: "auth", 403: "auth", 429: "rate_limited"}
 
 
 def _errors(resp: Response) -> str:
@@ -81,6 +86,8 @@ class CloudflarePagesProvider(IntegrationProvider):
     logo = "logo.svg"  # the Cloudflare Pages mark, shown instead of the emoji
 
     content = CONTENT
+    # Nothing is retried (a repeated deploy starts a second build), but an admin hears of what needs them.
+    error_policy: ClassVar[ErrorPolicy] = {"auth": Handle(notify=True), "rate_limited": Handle(notify=True)}
 
     # Cloudflare notifications don't sign: they send the destination's shared secret in cf-webhook-auth.
     signature_schemes: ClassVar[dict[str, dict]] = {
@@ -220,7 +227,8 @@ class CloudflarePagesProvider(IntegrationProvider):
     @staticmethod
     def _ok(resp: Response, what: str):
         if not resp.ok:
-            raise ValueError(f"Cloudflare {what} failed: HTTP {resp.status_code}: {_errors(resp)}")
+            code = STATUS_CODES.get(resp.status_code, "unknown")
+            raise IntegrationError(f"Cloudflare {what} failed: HTTP {resp.status_code}: {_errors(resp)}", code=code)
         return (resp.json() or {}).get("result")
 
     def _project_path(self, ctx: IntegrationContext) -> tuple[str, str]:

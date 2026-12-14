@@ -25,6 +25,9 @@ trigger further workflows or notifications.
 | `connect_notifications` | Creates (or updates) the Cloudflare side in one go: a webhook destination pointed at Marvin and a Pages *Project updates* alert for started / succeeded / failed. Args: `webhook_url` (this workspace's `cloudflare-pages` webhook URL) and `webhook_secret: {{CLOUDFLARE_NOTIFY_TOKEN}}`. |
 | `deploy` | Starts a production deployment of the project's branch (needs Pages Edit). Declares a **hand-off** (0.3.0): Marvin keeps the build under Settings › Automation › Results as *In flight* until Cloudflare's notification says how it ended. |
 
+A call Cloudflare refuses carries a code (`auth` for 401/403, `rate_limited` for 429, else `unknown`); `auth` and
+`rate_limited` notify an admin, and nothing is retried.
+
 It also contributes the **`cloudflare`** webhook signature scheme: Cloudflare notifications don't sign,
 they send the destination's shared secret in `cf-webhook-auth`, which Marvin compares in constant time.
 

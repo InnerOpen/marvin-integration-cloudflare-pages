@@ -4,7 +4,7 @@ import json
 import logging
 
 import pytest
-from marvin_integration_sdk import IntegrationContext, Response
+from marvin_integration_sdk import IntegrationContext, IntegrationError, Response, resolve_policy
 
 from marvin_integration_cloudflare_pages import CloudflarePagesProvider
 
@@ -380,3 +380,17 @@ def test_the_success_and_failure_workflows_need_a_connection_parameter_to_read_t
         "cloudflare-pages-deploy-succeeded": ["integration"],
         "cloudflare-pages-deploy-failed": ["integration"],
     }
+
+
+@pytest.mark.parametrize(("status", "code"), [(401, "auth"), (403, "auth"), (429, "rate_limited"), (500, "unknown")])
+def test_a_failed_call_carries_a_code(status, code):
+    http = _Http([("GET", "/deployments", status, {"errors": [{"code": 10000, "message": "No."}]})])
+    with pytest.raises(IntegrationError, match="No.") as exc:
+        _run(http, "list_deployments")
+    assert exc.value.code == code
+
+
+def test_a_rejected_token_and_a_rate_limit_notify_an_admin():
+    for code in ("auth", "rate_limited"):
+        handle = resolve_policy(CloudflarePagesProvider, "deploy", code)
+        assert handle.notify and handle.retry is None
